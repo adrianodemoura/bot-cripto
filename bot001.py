@@ -14,8 +14,8 @@ API_SECRET = os.getenv("BINANCE_API_SECRET", "SUA_CHAVE_SECRETA_AQUI")
 
 PAR = "BTCUSDT"  # Bitcoin / USDT
 VALOR_POR_COMPRA = 25.0  # em USDT - seus R$ 25 por vez
-QUEDA_PARA_COMPRAR = 0.02  # 2% de queda = compra
-SUBIDA_PARA_VENDER = 0.03  # 3% de subida = vende e lucra
+QUEDA_PARA_COMPRAR = 0.01  # 1% de queda = compra
+SUBIDA_PARA_VENDER = 0.02  # 2% de subida = vende e lucra
 STOP_LOSS = 0.05  # 5% de perda = para tudo
 
 # ============ INÍCIO DO BOT ============
