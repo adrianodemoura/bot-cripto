@@ -19,7 +19,8 @@ SUBIDA_PARA_VENDER = 0.02  # 2% de subida = vende e lucra
 STOP_LOSS = 0.05  # 5% de perda = para tudo
 
 # ============ INÍCIO DO BOT ============
-client = Client(API_KEY, API_SECRET, testnet=MODO_TESTE)
+# client = Client(API_KEY, API_SECRET, testnet=MODO_TESTE)
+client = Client(API_KEY, API_SECRET, testnet=True, tld='us')
 
 print(f"BOT LIGADO - Modo Teste: {MODO_TESTE} - Par: {PAR}")
 
