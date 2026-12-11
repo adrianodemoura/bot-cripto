@@ -1,12 +1,21 @@
 import os
 import time
+from dotenv import load_dotenv
 from binance.client import Client
 
-# ============ CONFIGURAÇÕES - MUDE AQUI ============
-MODO_TESTE = True
+# Carrega o .env que está na mesma pasta do script
+load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
-API_KEY = os.getenv("BINANCE_API_KEY", "SUA_CHAVE_AQUI")
-API_SECRET = os.getenv("BINANCE_API_SECRET", "SUA_CHAVE_SECRETA_AQUI")
+# ============ CONFIGURAÇÕES - MUDE AQUI ============
+# MODO_TESTE vem do .env: True = simula, False = opera de verdade
+MODO_TESTE = os.getenv("MODO_TESTE", "True").lower() in ("true", "1", "yes")
+
+API_KEY = os.getenv("BINANCE_API_KEY", "")
+API_SECRET = os.getenv("BINANCE_API_SECRET", "")
+
+# Trava de segurança: não deixa operar de verdade sem chave
+if not MODO_TESTE and (not API_KEY or not API_SECRET):
+    raise SystemExit("ERRO: MODO_TESTE=False mas BINANCE_API_KEY / BINANCE_API_SECRET não estão no .env")
 
 PAR = "BTCUSDT"
 MOEDA_BASE = "BTC"  # Moeda que a gente compra
