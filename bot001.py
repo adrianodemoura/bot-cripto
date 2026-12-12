@@ -1,7 +1,14 @@
+# Bot de negociação de criptomoedas na Binance
 import os
 import time
+import requests
+
+# Carrega variáveis de ambiente do arquivo .env
 from dotenv import load_dotenv
 from binance.client import Client
+
+# Importa a função de enviar mensagens para o Telegram
+from functions import enviar_telegram
 
 # Carrega o .env que está na mesma pasta do script
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
@@ -10,6 +17,7 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 # MODO_TESTE vem do .env: True = simula, False = opera de verdade
 MODO_TESTE = os.getenv("MODO_TESTE", "True").lower() in ("true", "1", "yes")
 
+# Chaves da API da Binance vêm do .env
 API_KEY = os.getenv("BINANCE_API_KEY", "")
 API_SECRET = os.getenv("BINANCE_API_SECRET", "")
 
@@ -17,6 +25,7 @@ API_SECRET = os.getenv("BINANCE_API_SECRET", "")
 if not MODO_TESTE and (not API_KEY or not API_SECRET):
     raise SystemExit("ERRO: MODO_TESTE=False mas BINANCE_API_KEY / BINANCE_API_SECRET não estão no .env")
 
+# Par de negociação, moeda base, valor por compra, etc.
 PAR = "BTCUSDT"
 MOEDA_BASE = "BTC"  # Moeda que a gente compra
 VALOR_POR_COMPRA = 25.0  # em USDT
@@ -30,6 +39,7 @@ TAXA_BINANCE = 0.001  # 0.1% por operação
 client = Client(API_KEY, API_SECRET, tld='com')
 
 print(f"BOT LIGADO - Modo Teste: {MODO_TESTE} - Par: {PAR}")
+enviar_telegram(f"🤖 BOT LIGADO\nModo Teste: {MODO_TESTE}\nPar: {PAR}\nValor por compra: ${VALOR_POR_COMPRA}")
 
 preco_inicial = float(client.get_symbol_ticker(symbol=PAR)['price'])
 preco_referencia = preco_inicial
@@ -39,8 +49,10 @@ quantidade_comprada = 0.0
 ganho_realizado = 0.0
 valor_investido = 0.0
 
+# Printa o preço inicial do BTC
 print(f"Preço inicial do BTC: {preco_inicial}")
 
+# Loop principal do bot
 while True:
     try:
         preco_atual = float(client.get_symbol_ticker(symbol=PAR)['price'])
@@ -93,6 +105,7 @@ while True:
             
             tem_posicao = True
             preco_referencia = preco_atual
+            enviar_telegram(f"🟢 COMPROU! Caiu {variacao*100:.2f}%\nPreço: ${preco_atual:.2f}\nValor: ${valor_investido:.2f}\nModo Teste: {MODO_TESTE}")
 
         # 2. VENDA COM LUCRO
         elif tem_posicao and preco_atual >= preco_compra * (1 + SUBIDA_PARA_VENDER):
@@ -110,6 +123,7 @@ while True:
                 f"🔵 VENDEU COM LUCRO! +${lucro:.2f} "
                 f"(já com taxas) | Total: ${ganho_realizado:.2f}"
             )
+            enviar_telegram(f"🔵 VENDEU COM LUCRO! +${lucro:.2f}\nPreço venda: ${preco_atual:.2f}\nTotal realizado: ${ganho_realizado:.2f}\nModo Teste: {MODO_TESTE}")
             
             tem_posicao = False
             preco_referencia = preco_atual
@@ -130,6 +144,7 @@ while True:
                 f"🔴 STOP LOSS! Perda: ${perda:.2f} "
                 f"(já com taxas) | Total: ${ganho_realizado:.2f}"
             )
+            enviar_telegram(f"🔴 STOP LOSS! Perda: ${perda:.2f}\nPreço venda: ${preco_atual:.2f}\nTotal realizado: ${ganho_realizado:.2f}\nModo Teste: {MODO_TESTE}")
             
             tem_posicao = False
             preco_referencia = preco_atual
