@@ -5,5 +5,6 @@
   "valor_investido": 24.74,
   "preco_referencia": 47624.04,
   "ganho_realizado": 0.0,
-  "ignorar_stop": true
+  "ignorar_stop": true,
+  "avisos_sem_saldo": 0
 }

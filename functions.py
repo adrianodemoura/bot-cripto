@@ -27,7 +27,7 @@ def get_arquivo_estado():
     return os.path.join(os.path.dirname(__file__), "estado.json")
 
 # Função para salvar o estado atual em um arquivo JSON
-def salvar_estado(tem_posicao, preco_compra, quantidade_comprada, valor_investido, preco_referencia, ganho_realizado, ignorar_stop=False):
+def salvar_estado(tem_posicao, preco_compra, quantidade_comprada, valor_investido, preco_referencia, ganho_realizado, ignorar_stop=False, avisos_sem_saldo=0):
     estado = {
         "tem_posicao": tem_posicao,
         "preco_compra": preco_compra,
@@ -35,14 +35,15 @@ def salvar_estado(tem_posicao, preco_compra, quantidade_comprada, valor_investid
         "valor_investido": valor_investido,
         "preco_referencia": preco_referencia,
         "ganho_realizado": ganho_realizado,
-        "ignorar_stop": ignorar_stop
+        "ignorar_stop": ignorar_stop,
+        "avisos_sem_saldo": avisos_sem_saldo
     }
     arquivo = get_arquivo_estado()
     tmp = arquivo + ".tmp"
     with open(tmp, "w") as f:
         json.dump(estado, f)
     os.replace(tmp, arquivo)
-    print(f"💾 Estado salvo: posição={tem_posicao} compra=${preco_compra:.2f} ignorar_stop={ignorar_stop}")
+    print(f"💾 Estado salvo: posição={tem_posicao} compra=${preco_compra:.2f} ignorar_stop={ignorar_stop} avisos_sem_saldo={avisos_sem_saldo}")
     return estado
 
 # Função para carregar o estado do arquivo JSON, ou recuperar da Binance se não existir
@@ -52,35 +53,14 @@ def carregar_estado(client=None, moeda_base="BTC", par="BTCUSDT"):
         try:
             with open(arquivo, "r") as f:
                 e = json.load(f)
-            # Garante que o campo existe mesmo se o arquivo for antigo
             if "ignorar_stop" not in e:
                 e["ignorar_stop"] = False
+            if "avisos_sem_saldo" not in e:
+                e["avisos_sem_saldo"] = 0
             print(f"📂 Estado recuperado: {e}")
             return e
         except Exception as ex:
             print(f"Erro lendo estado.json: {ex}")
-
-    if client is not None:
-        try:
-            saldo = client.get_asset_balance(asset=moeda_base)
-            qtd = float(saldo['free']) + float(saldo['locked'])
-            if qtd > 0.00001:
-                print(f"⚠️ Achou {qtd} {moeda_base} na Binance sem arquivo! Recuperando...")
-                preco_atual_tmp = float(client.get_symbol_ticker(symbol=par)['price'])
-                estado = {
-                    "tem_posicao": True,
-                    "preco_compra": preco_atual_tmp,
-                    "quantidade_comprada": qtd,
-                    "valor_investido": qtd * preco_atual_tmp,
-                    "preco_referencia": preco_atual_tmp,
-                    "ganho_realizado": 0.0,
-                    "ignorar_stop": False
-                }
-                salvar_estado(**estado)
-                return estado
-        except Exception as ex:
-            print(f"Erro recuperando saldo Binance: {ex}")
-
     return {
         "tem_posicao": False,
         "preco_compra": 0,
@@ -88,5 +68,6 @@ def carregar_estado(client=None, moeda_base="BTC", par="BTCUSDT"):
         "valor_investido": 0.0,
         "preco_referencia": 0,
         "ganho_realizado": 0.0,
-        "ignorar_stop": False
+        "ignorar_stop": False,
+        "avisos_sem_saldo": 0
     }
