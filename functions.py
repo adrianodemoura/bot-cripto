@@ -1,25 +1,24 @@
-# Bot de negociação de criptomoedas na Binance
+# functions.py - Bot de negociação de criptomoedas na Binance
 import os
 import requests
 import json
 import shutil
 from dotenv import load_dotenv
 
-# Carrega o .env que está na mesma pasta do script
-load_dotenv()
-
-# Carrega variáveis de ambiente do arquivo .env
-TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "")
-TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
+# Carrega o .env que está na mesma pasta do script, não do cwd
+load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 # Função para enviar mensagens para o Telegram
 def enviar_telegram(msg):
     try:
-        if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
+        # Lê na hora, não na hora do import, pra pegar .env atualizado
+        token = os.getenv("TELEGRAM_TOKEN", "")
+        chat_id = os.getenv("TELEGRAM_CHAT_ID", "")
+        if not token or not chat_id:
             print("Telegram não configurado")
             return
-        url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-        requests.post(url, json={"chat_id": TELEGRAM_CHAT_ID, "text": msg}, timeout=5)
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        requests.post(url, json={"chat_id": chat_id, "text": msg}, timeout=5)
     except Exception as e:
         print(f"Erro Telegram: {e}")
 
@@ -40,11 +39,11 @@ def salvar_estado(tem_posicao, preco_compra, quantidade_comprada, valor_investid
         "avisos_sem_saldo": avisos_sem_saldo
     }
     arquivo = get_arquivo_estado()
-    # CORRIGIDO: temporário vai pro /tmp, não fica na pasta do bot e o git não vê
+    # Temporário vai pro /tmp, não fica na pasta do bot e o git não vê
     tmp = "/tmp/estado.json.tmp"
     with open(tmp, "w") as f:
         json.dump(estado, f)
-    # shutil.move funciona mesmo se /tmp for outro disco, os.replace às vezes falha
+    # shutil.move funciona mesmo se /tmp for outro disco
     shutil.move(tmp, arquivo)
     print(f"💾 Estado salvo: posição={tem_posicao} compra=${preco_compra:.2f} ignorar_stop={ignorar_stop} avisos_sem_saldo={avisos_sem_saldo}")
     return estado
@@ -64,6 +63,32 @@ def carregar_estado(client=None, moeda_base="BTC", par="BTCUSDT"):
             return e
         except Exception as ex:
             print(f"Erro lendo estado.json: {ex}")
+
+    # CORRIGIDO: Se não tem arquivo ou deu erro, tenta recuperar pelo saldo REAL na Binance
+    # Isso salva se o estado.json for apagado sem querer
+    if client is not None:
+        try:
+            saldo = client.get_asset_balance(asset=moeda_base)
+            qtd = float(saldo['free']) + float(saldo['locked'])
+            if qtd > 0.00001:
+                print(f"⚠️ Achou {qtd} {moeda_base} na Binance sem arquivo! Recuperando...")
+                preco_atual_tmp = float(client.get_symbol_ticker(symbol=par)['price'])
+                estado = {
+                    "tem_posicao": True,
+                    "preco_compra": preco_atual_tmp,  # Não sabemos o preço exato, corrige manual depois
+                    "quantidade_comprada": qtd,
+                    "valor_investido": qtd * preco_atual_tmp,
+                    "preco_referencia": preco_atual_tmp,
+                    "ganho_realizado": 0.0,
+                    "ignorar_stop": False,
+                    "avisos_sem_saldo": 0
+                }
+                salvar_estado(**estado)
+                return estado
+        except Exception as ex:
+            print(f"Erro recuperando saldo Binance: {ex}")
+
+    # Se não achou nada, começa zerado
     return {
         "tem_posicao": False,
         "preco_compra": 0,
