@@ -1,6 +1,7 @@
 # Bot de negociação de criptomoedas na Binance
 import os
 import requests
+import json
 from dotenv import load_dotenv
 
 # Carrega o .env que está na mesma pasta do script
