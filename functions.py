@@ -2,6 +2,7 @@
 import os
 import requests
 import json
+import shutil
 from dotenv import load_dotenv
 
 # Carrega o .env que está na mesma pasta do script
@@ -39,10 +40,12 @@ def salvar_estado(tem_posicao, preco_compra, quantidade_comprada, valor_investid
         "avisos_sem_saldo": avisos_sem_saldo
     }
     arquivo = get_arquivo_estado()
-    tmp = arquivo + ".tmp"
+    # CORRIGIDO: temporário vai pro /tmp, não fica na pasta do bot e o git não vê
+    tmp = "/tmp/estado.json.tmp"
     with open(tmp, "w") as f:
         json.dump(estado, f)
-    os.replace(tmp, arquivo)
+    # shutil.move funciona mesmo se /tmp for outro disco, os.replace às vezes falha
+    shutil.move(tmp, arquivo)
     print(f"💾 Estado salvo: posição={tem_posicao} compra=${preco_compra:.2f} ignorar_stop={ignorar_stop} avisos_sem_saldo={avisos_sem_saldo}")
     return estado
 
